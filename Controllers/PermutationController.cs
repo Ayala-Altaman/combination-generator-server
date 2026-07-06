@@ -104,15 +104,12 @@ namespace CombinationGenerator.Controllers
                 return BadRequest("גודל דף ומספר דף חייבים להיות גדולים מ-0.");
             }
 
-            // הגנה מפני קריסה: אם מנסים לגשת לעמוד שהוא מעבר לכמות הפרמוטציות המקסימלית,
-            // או מספר אסטרונומי אחר, נקטום אותו לעמוד האחרון האפשרי באופן הגיוני
             long maxPagePossible = (long)Math.Ceiling((double)state.TotalPermutations / pageSize);
             if (pageNumber > maxPagePossible)
             {
                 pageNumber = maxPagePossible > 0 ? maxPagePossible : 1;
             }
 
-            // עכשיו החישוב בטוח לחלוטין ולא יגרום ל-Overflow
             long startIndex = (pageNumber - 1) * pageSize;
 
             if (startIndex >= state.TotalPermutations || startIndex < 0)
