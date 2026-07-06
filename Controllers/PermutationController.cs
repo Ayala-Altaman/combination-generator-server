@@ -91,7 +91,7 @@ namespace CombinationGenerator.Controllers
         }
 
         [HttpGet("all")]
-        public IActionResult GetAll([FromQuery] int pageSize, [FromQuery] int pageNumber)
+        public IActionResult GetAll([FromQuery] int pageSize, [FromQuery] long pageNumber)
         {
             var state = GetStateFromSession();
             if (state == null)
@@ -104,9 +104,18 @@ namespace CombinationGenerator.Controllers
                 return BadRequest("גודל דף ומספר דף חייבים להיות גדולים מ-0.");
             }
 
-            long startIndex = (long)(pageNumber - 1) * pageSize;
-            
-            if (startIndex >= state.TotalPermutations)
+            // הגנה מפני קריסה: אם מנסים לגשת לעמוד שהוא מעבר לכמות הפרמוטציות המקסימלית,
+            // או מספר אסטרונומי אחר, נקטום אותו לעמוד האחרון האפשרי באופן הגיוני
+            long maxPagePossible = (long)Math.Ceiling((double)state.TotalPermutations / pageSize);
+            if (pageNumber > maxPagePossible)
+            {
+                pageNumber = maxPagePossible > 0 ? maxPagePossible : 1;
+            }
+
+            // עכשיו החישוב בטוח לחלוטין ולא יגרום ל-Overflow
+            long startIndex = (pageNumber - 1) * pageSize;
+
+            if (startIndex >= state.TotalPermutations || startIndex < 0)
             {
                 return Ok(new { items = new List<object>(), totalItems = state.TotalPermutations });
             }
@@ -119,8 +128,9 @@ namespace CombinationGenerator.Controllers
                 if (globalIndex >= state.TotalPermutations) break;
 
                 int[] perm = _engine.GetPermutationAtIndex(state.N, globalIndex);
-                
-                pageResults.Add(new {
+
+                pageResults.Add(new
+                {
                     combination = perm,
                     serialNumber = globalIndex + 1
                 });
@@ -135,7 +145,8 @@ namespace CombinationGenerator.Controllers
                 SaveStateToSession(state);
             }
 
-            return Ok(new {
+            return Ok(new
+            {
                 items = pageResults,
                 totalItems = state.TotalPermutations
             });
